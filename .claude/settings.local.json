@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find 'C:\\\\Users\\\\Jesus\\\\Documents\\\\Claude\\\\Projects\\\\Tournament Organizer Software' -maxdepth 2 -type f \\\\\\(-name SPIKE-004* -o -name SPIKE-005* -o -name SPIKE-006* -o -name SPIKE-008* \\\\\\))",
+      "Bash(wc:*)",
+      "Bash(./gradlew :composeApp:compileKotlinJvm)",
+      "Bash(./gradlew :composeApp:compileDebugKotlinAndroid)",
+      "Bash(find /d/Source/CombatOrganizer/composeApp/src -type f -name *.kt -o -name *.tsx -o -name *.ts)",
+      "Bash(find /d/Source/CombatOrganizer/shared/src -type f -name *.kt)",
+      "Bash(find /d/Source/CombatOrganizer -maxdepth 3 -not -path */.gradle/* -not -path */.idea/* -not -path */.kotlin/* -not -path */build/* -type d)",
+      "Bash(./gradlew composeApp:compileKotlinDesktop)",
+      "Bash(./gradlew tasks:*)",
+      "Bash(./gradlew composeApp:compileKotlinJvm)",
+      "Bash(find D:/Source/CombatOrganizer -name *.kt -o -name *.kts -o -name *.sq)",
+      "Bash(./gradlew :core:domain:build --no-daemon)",
+      "Bash(./gradlew compileKotlinJvm)",
+      "Bash(git -C D:/Source/CombatOrganizer rev-parse --show-toplevel)"
+    ]
+  }
+}
