@@ -1,0 +1,60 @@
+CREATE TABLE Division (
+    id TEXT NOT NULL PRIMARY KEY,
+    tournament_id TEXT NOT NULL REFERENCES Tournament(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    bracket_type TEXT NOT NULL DEFAULT 'SUPERFIGHT'
+        CHECK (bracket_type IN ('SUPERFIGHT', 'SINGLE_ELIMINATION', 'DOUBLE_ELIMINATION')),
+    status TEXT NOT NULL DEFAULT 'CREATED'
+        CHECK (status IN ('CREATED', 'CHECK_IN', 'READY', 'IN_PROGRESS', 'COMPLETED')),
+    rule_set_id TEXT REFERENCES RuleSet(id),
+    weight_class_kg REAL,
+    gender TEXT
+        CHECK (gender IN ('MALE', 'FEMALE') OR gender IS NULL),
+    belt_rank TEXT
+        CHECK (belt_rank IN ('WHITE', 'BLUE', 'PURPLE', 'BROWN', 'BLACK') OR belt_rank IS NULL),
+    age_category TEXT,
+    display_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_division_tournament ON Division(tournament_id);
+CREATE INDEX idx_division_status ON Division(status);
+CREATE INDEX idx_division_bracket_type ON Division(bracket_type);
+
+selectAll:
+SELECT * FROM Division ORDER BY display_order;
+
+getById:
+SELECT * FROM Division WHERE id = ?;
+
+getByTournament:
+SELECT * FROM Division WHERE tournament_id = ? ORDER BY display_order;
+
+getByTournamentAndStatus:
+SELECT * FROM Division WHERE tournament_id = ? AND status = ? ORDER BY display_order;
+
+getByBracketType:
+SELECT * FROM Division WHERE tournament_id = ? AND bracket_type = ? ORDER BY display_order;
+
+insert:
+INSERT INTO Division(id, tournament_id, name, bracket_type, status, rule_set_id, weight_class_kg, gender, belt_rank, age_category, display_order, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE Division
+SET name = ?, bracket_type = ?, status = ?, rule_set_id = ?, weight_class_kg = ?,
+    gender = ?, belt_rank = ?, age_category = ?, display_order = ?, updated_at = ?
+WHERE id = ?;
+
+updateStatus:
+UPDATE Division SET status = ?, updated_at = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM Division WHERE id = ?;
+
+deleteByTournament:
+DELETE FROM Division WHERE tournament_id = ?;
+
+countByTournament:
+SELECT COUNT(*) FROM Division WHERE tournament_id = ?;

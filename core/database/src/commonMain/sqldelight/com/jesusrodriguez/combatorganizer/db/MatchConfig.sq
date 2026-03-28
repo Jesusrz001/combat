@@ -1,0 +1,47 @@
+CREATE TABLE MatchConfig (
+    id TEXT NOT NULL PRIMARY KEY,
+    match_id TEXT NOT NULL UNIQUE REFERENCES MatchRecord(id) ON DELETE CASCADE,
+    duration_seconds INTEGER NOT NULL,
+    overtime_seconds INTEGER NOT NULL DEFAULT 0,
+    rounds INTEGER NOT NULL DEFAULT 1,
+    point_definitions_override TEXT,
+    tiebreaker_chain_override TEXT,
+    penalty_escalation_override TEXT,
+    uses_advantages INTEGER NOT NULL DEFAULT 1,
+    uses_penalties INTEGER NOT NULL DEFAULT 1,
+    allow_scoring_while_paused INTEGER NOT NULL DEFAULT 1,
+    hold_time_required INTEGER NOT NULL DEFAULT 1,
+    default_hold_time_seconds INTEGER DEFAULT 3,
+    source_rule_set_id TEXT REFERENCES RuleSet(id),
+    is_custom INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_mc_match ON MatchConfig(match_id);
+CREATE INDEX idx_mc_source ON MatchConfig(source_rule_set_id);
+
+getById:
+SELECT * FROM MatchConfig WHERE id = ?;
+
+getByMatch:
+SELECT * FROM MatchConfig WHERE match_id = ?;
+
+insert:
+INSERT INTO MatchConfig(id, match_id, duration_seconds, overtime_seconds, rounds, point_definitions_override, tiebreaker_chain_override, penalty_escalation_override, uses_advantages, uses_penalties, allow_scoring_while_paused, hold_time_required, default_hold_time_seconds, source_rule_set_id, is_custom, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE MatchConfig
+SET duration_seconds = ?, overtime_seconds = ?, rounds = ?,
+    point_definitions_override = ?, tiebreaker_chain_override = ?, penalty_escalation_override = ?,
+    uses_advantages = ?, uses_penalties = ?, allow_scoring_while_paused = ?,
+    hold_time_required = ?, default_hold_time_seconds = ?,
+    source_rule_set_id = ?, is_custom = ?, updated_at = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM MatchConfig WHERE id = ?;
+
+deleteByMatch:
+DELETE FROM MatchConfig WHERE match_id = ?;

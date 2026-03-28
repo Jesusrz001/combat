@@ -1,0 +1,39 @@
+CREATE TABLE FightCard (
+    id TEXT NOT NULL PRIMARY KEY,
+    division_id TEXT NOT NULL UNIQUE REFERENCES Division(id) ON DELETE CASCADE,
+    name TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'DRAFT'
+        CHECK (status IN ('DRAFT', 'FINALIZED', 'IN_PROGRESS', 'COMPLETED')),
+    current_match_order INTEGER NOT NULL DEFAULT 0,
+    total_matches INTEGER NOT NULL DEFAULT 0,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_fc_division ON FightCard(division_id);
+CREATE INDEX idx_fc_status ON FightCard(status);
+
+getById:
+SELECT * FROM FightCard WHERE id = ?;
+
+getByDivision:
+SELECT * FROM FightCard WHERE division_id = ?;
+
+insert:
+INSERT INTO FightCard(id, division_id, name, status, current_match_order, total_matches, notes, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE FightCard
+SET name = ?, status = ?, current_match_order = ?, total_matches = ?, notes = ?, updated_at = ?
+WHERE id = ?;
+
+updateStatus:
+UPDATE FightCard SET status = ?, updated_at = ? WHERE id = ?;
+
+advanceToNextMatch:
+UPDATE FightCard SET current_match_order = current_match_order + 1, updated_at = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM FightCard WHERE id = ?;

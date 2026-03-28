@@ -1,0 +1,60 @@
+CREATE TABLE RuleSet (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    sport_type TEXT NOT NULL DEFAULT 'BJJ',
+    federation TEXT NOT NULL DEFAULT '',
+    match_duration_seconds INTEGER NOT NULL DEFAULT 300,
+    rounds INTEGER NOT NULL DEFAULT 1,
+    point_definitions TEXT NOT NULL DEFAULT '[]',
+    tiebreaker_chain TEXT NOT NULL DEFAULT '[]',
+    penalty_escalation TEXT NOT NULL DEFAULT '[]',
+    win_conditions TEXT NOT NULL DEFAULT '[]',
+    uses_advantages INTEGER NOT NULL DEFAULT 1,
+    uses_penalties INTEGER NOT NULL DEFAULT 1,
+    hold_time_required INTEGER NOT NULL DEFAULT 1,
+    default_hold_time_seconds INTEGER DEFAULT 3,
+    has_overtime INTEGER NOT NULL DEFAULT 0,
+    overtime_duration_seconds INTEGER DEFAULT 0,
+    referee_decision_panel_size INTEGER NOT NULL DEFAULT 3,
+    allow_scoring_while_paused INTEGER NOT NULL DEFAULT 1,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_ruleset_sport ON RuleSet(sport_type);
+CREATE INDEX idx_ruleset_default ON RuleSet(is_default);
+
+selectAll:
+SELECT * FROM RuleSet ORDER BY name;
+
+getById:
+SELECT * FROM RuleSet WHERE id = ?;
+
+getBySport:
+SELECT * FROM RuleSet WHERE sport_type = ? ORDER BY name;
+
+getDefaults:
+SELECT * FROM RuleSet WHERE is_default = 1 ORDER BY sport_type, name;
+
+getDefaultForSport:
+SELECT * FROM RuleSet WHERE sport_type = ? AND is_default = 1 LIMIT 1;
+
+insert:
+INSERT INTO RuleSet(id, name, sport_type, federation, match_duration_seconds, rounds, point_definitions, tiebreaker_chain, penalty_escalation, win_conditions, uses_advantages, uses_penalties, hold_time_required, default_hold_time_seconds, has_overtime, overtime_duration_seconds, referee_decision_panel_size, allow_scoring_while_paused, is_default, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE RuleSet
+SET name = ?, sport_type = ?, federation = ?, match_duration_seconds = ?, rounds = ?,
+    point_definitions = ?, tiebreaker_chain = ?, penalty_escalation = ?, win_conditions = ?,
+    uses_advantages = ?, uses_penalties = ?, hold_time_required = ?, default_hold_time_seconds = ?,
+    has_overtime = ?, overtime_duration_seconds = ?, referee_decision_panel_size = ?,
+    allow_scoring_while_paused = ?, is_default = ?, updated_at = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM RuleSet WHERE id = ?;
+
+countDefaults:
+SELECT COUNT(*) FROM RuleSet WHERE is_default = 1;

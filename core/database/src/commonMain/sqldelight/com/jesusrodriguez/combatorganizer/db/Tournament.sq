@@ -1,0 +1,46 @@
+CREATE TABLE Tournament (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    sport_type TEXT NOT NULL DEFAULT 'BJJ',
+    date TEXT NOT NULL,
+    venue TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'CREATED'
+        CHECK (status IN ('CREATED', 'REGISTRATION', 'CHECK_IN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
+    default_rule_set_id TEXT REFERENCES RuleSet(id) ON DELETE SET NULL,
+    default_bracket_type TEXT NOT NULL DEFAULT 'SUPERFIGHT'
+        CHECK (default_bracket_type IN ('SUPERFIGHT', 'SINGLE_ELIMINATION', 'DOUBLE_ELIMINATION')),
+    fee_amount REAL NOT NULL DEFAULT 0.0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_tournament_status ON Tournament(status);
+CREATE INDEX idx_tournament_date ON Tournament(date);
+
+selectAll:
+SELECT * FROM Tournament ORDER BY date DESC;
+
+getById:
+SELECT * FROM Tournament WHERE id = ?;
+
+getByStatus:
+SELECT * FROM Tournament WHERE status = ? ORDER BY date DESC;
+
+insert:
+INSERT INTO Tournament(id, name, sport_type, date, venue, status, default_rule_set_id, default_bracket_type, fee_amount, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE Tournament
+SET name = ?, sport_type = ?, date = ?, venue = ?, status = ?, default_rule_set_id = ?,
+    default_bracket_type = ?, fee_amount = ?, updated_at = ?
+WHERE id = ?;
+
+updateStatus:
+UPDATE Tournament SET status = ?, updated_at = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM Tournament WHERE id = ?;
+
+countAll:
+SELECT COUNT(*) FROM Tournament;

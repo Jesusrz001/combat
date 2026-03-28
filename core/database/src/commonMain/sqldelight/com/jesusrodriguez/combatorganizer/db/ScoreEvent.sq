@@ -1,0 +1,60 @@
+CREATE TABLE ScoreEvent (
+    id TEXT NOT NULL PRIMARY KEY,
+    match_id TEXT NOT NULL REFERENCES MatchRecord(id) ON DELETE CASCADE,
+    athlete_id TEXT NOT NULL REFERENCES Athlete(id),
+    event_type TEXT NOT NULL
+        CHECK (event_type IN ('POINT', 'ADVANTAGE', 'PENALTY', 'UNDO')),
+    points INTEGER NOT NULL DEFAULT 0,
+    scoring_action TEXT,
+    penalty_number INTEGER,
+    penalty_consequence TEXT
+        CHECK (penalty_consequence IN ('WARNING', 'OPPONENT_ADVANTAGE', 'OPPONENT_POINTS', 'DISQUALIFICATION') OR penalty_consequence IS NULL),
+    undone_event_id TEXT REFERENCES ScoreEvent(id),
+    match_time_remaining_ms INTEGER,
+    timestamp INTEGER NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX idx_se_match ON ScoreEvent(match_id);
+CREATE INDEX idx_se_match_active ON ScoreEvent(match_id, is_active);
+CREATE INDEX idx_se_athlete ON ScoreEvent(athlete_id);
+CREATE INDEX idx_se_type ON ScoreEvent(event_type);
+CREATE INDEX idx_se_timestamp ON ScoreEvent(match_id, timestamp);
+
+getByMatch:
+SELECT * FROM ScoreEvent WHERE match_id = ? ORDER BY timestamp;
+
+getActiveByMatch:
+SELECT * FROM ScoreEvent WHERE match_id = ? AND is_active = 1 AND event_type != 'UNDO' ORDER BY timestamp;
+
+getByMatchAndAthlete:
+SELECT * FROM ScoreEvent WHERE match_id = ? AND athlete_id = ? AND is_active = 1 ORDER BY timestamp;
+
+getByMatchAndType:
+SELECT * FROM ScoreEvent WHERE match_id = ? AND event_type = ? AND is_active = 1 ORDER BY timestamp;
+
+getLastEvent:
+SELECT * FROM ScoreEvent WHERE match_id = ? AND is_active = 1 AND event_type != 'UNDO' ORDER BY timestamp DESC LIMIT 1;
+
+calculateMatchScore:
+SELECT
+    athlete_id,
+    SUM(CASE WHEN event_type = 'POINT' THEN points ELSE 0 END) AS total_points,
+    SUM(CASE WHEN event_type = 'ADVANTAGE' THEN 1 ELSE 0 END) AS total_advantages,
+    SUM(CASE WHEN event_type = 'PENALTY' THEN 1 ELSE 0 END) AS total_penalties
+FROM ScoreEvent
+WHERE match_id = ? AND is_active = 1
+GROUP BY athlete_id;
+
+insert:
+INSERT INTO ScoreEvent(id, match_id, athlete_id, event_type, points, scoring_action, penalty_number, penalty_consequence, undone_event_id, match_time_remaining_ms, timestamp, is_active)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+markUndone:
+UPDATE ScoreEvent SET is_active = 0 WHERE id = ?;
+
+deleteByMatch:
+DELETE FROM ScoreEvent WHERE match_id = ?;
+
+countByMatch:
+SELECT COUNT(*) FROM ScoreEvent WHERE match_id = ? AND is_active = 1;

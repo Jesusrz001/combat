@@ -1,0 +1,51 @@
+CREATE TABLE Athlete (
+    id TEXT NOT NULL PRIMARY KEY,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    club TEXT NOT NULL DEFAULT '',
+    weight_kg REAL,
+    belt_rank TEXT NOT NULL DEFAULT 'WHITE'
+        CHECK (belt_rank IN ('WHITE', 'BLUE', 'PURPLE', 'BROWN', 'BLACK')),
+    birth_date TEXT,
+    gender TEXT NOT NULL DEFAULT 'MALE'
+        CHECK (gender IN ('MALE', 'FEMALE')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_athlete_name ON Athlete(last_name, first_name);
+CREATE INDEX idx_athlete_club ON Athlete(club);
+CREATE INDEX idx_athlete_belt ON Athlete(belt_rank);
+CREATE INDEX idx_athlete_gender ON Athlete(gender);
+
+selectAll:
+SELECT * FROM Athlete ORDER BY last_name, first_name;
+
+getById:
+SELECT * FROM Athlete WHERE id = ?;
+
+searchByName:
+SELECT * FROM Athlete
+WHERE first_name LIKE '%' || ? || '%' OR last_name LIKE '%' || ? || '%'
+ORDER BY last_name, first_name;
+
+getByClub:
+SELECT * FROM Athlete WHERE club = ? ORDER BY last_name, first_name;
+
+getByBeltAndGender:
+SELECT * FROM Athlete WHERE belt_rank = ? AND gender = ? ORDER BY weight_kg;
+
+insert:
+INSERT INTO Athlete(id, first_name, last_name, club, weight_kg, belt_rank, birth_date, gender, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE Athlete
+SET first_name = ?, last_name = ?, club = ?, weight_kg = ?, belt_rank = ?, birth_date = ?, gender = ?, updated_at = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM Athlete WHERE id = ?;
+
+countAll:
+SELECT COUNT(*) FROM Athlete;

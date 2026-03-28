@@ -1,0 +1,93 @@
+CREATE TABLE DivisionAthlete (
+    division_id TEXT NOT NULL REFERENCES Division(id) ON DELETE CASCADE,
+    athlete_id TEXT NOT NULL REFERENCES Athlete(id) ON DELETE CASCADE,
+    seed INTEGER NOT NULL DEFAULT 0,
+    checked_in INTEGER NOT NULL DEFAULT 0,
+    check_in_time INTEGER,
+    actual_weight_kg REAL,
+    weigh_in_status TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK (weigh_in_status IN ('PENDING', 'PASSED', 'FAILED', 'MOVED')),
+    payment_status TEXT NOT NULL DEFAULT 'UNPAID'
+        CHECK (payment_status IN ('UNPAID', 'PAID', 'WAIVED', 'REFUNDED')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (division_id, athlete_id)
+);
+
+CREATE INDEX idx_da_athlete ON DivisionAthlete(athlete_id);
+CREATE INDEX idx_da_division ON DivisionAthlete(division_id);
+CREATE INDEX idx_da_checked_in ON DivisionAthlete(division_id, checked_in);
+CREATE INDEX idx_da_weigh_in ON DivisionAthlete(division_id, weigh_in_status);
+CREATE INDEX idx_da_payment ON DivisionAthlete(division_id, payment_status);
+
+getByDivision:
+SELECT da.*, a.first_name, a.last_name, a.club, a.weight_kg AS registered_weight_kg, a.belt_rank AS athlete_belt_rank, a.gender AS athlete_gender
+FROM DivisionAthlete da
+JOIN Athlete a ON da.athlete_id = a.id
+WHERE da.division_id = ?
+ORDER BY da.seed;
+
+getByAthlete:
+SELECT da.*, d.name AS division_name, d.tournament_id
+FROM DivisionAthlete da
+JOIN Division d ON da.division_id = d.id
+WHERE da.athlete_id = ?;
+
+getByDivisionAndAthlete:
+SELECT * FROM DivisionAthlete WHERE division_id = ? AND athlete_id = ?;
+
+insert:
+INSERT INTO DivisionAthlete(division_id, athlete_id, seed, checked_in, check_in_time, actual_weight_kg, weigh_in_status, payment_status, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateSeed:
+UPDATE DivisionAthlete SET seed = ?, updated_at = ? WHERE division_id = ? AND athlete_id = ?;
+
+checkIn:
+UPDATE DivisionAthlete
+SET checked_in = 1, check_in_time = ?, updated_at = ?
+WHERE division_id = ? AND athlete_id = ?;
+
+undoCheckIn:
+UPDATE DivisionAthlete
+SET checked_in = 0, check_in_time = NULL, updated_at = ?
+WHERE division_id = ? AND athlete_id = ?;
+
+recordWeighIn:
+UPDATE DivisionAthlete
+SET actual_weight_kg = ?, weigh_in_status = ?, updated_at = ?
+WHERE division_id = ? AND athlete_id = ?;
+
+updatePaymentStatus:
+UPDATE DivisionAthlete SET payment_status = ?, updated_at = ? WHERE division_id = ? AND athlete_id = ?;
+
+bulkUpdatePaymentStatus:
+UPDATE DivisionAthlete SET payment_status = ?, updated_at = ? WHERE division_id = ?;
+
+divisionReadiness:
+SELECT
+    division_id,
+    COUNT(*) AS total_athletes,
+    COALESCE(SUM(CASE WHEN checked_in = 1 THEN 1 ELSE 0 END), 0) AS checked_in_count,
+    COALESCE(SUM(CASE WHEN weigh_in_status = 'PASSED' THEN 1 ELSE 0 END), 0) AS weigh_in_passed_count,
+    COALESCE(SUM(CASE WHEN weigh_in_status = 'FAILED' THEN 1 ELSE 0 END), 0) AS weigh_in_failed_count,
+    COALESCE(SUM(CASE WHEN payment_status = 'PAID' OR payment_status = 'WAIVED' THEN 1 ELSE 0 END), 0) AS paid_count
+FROM DivisionAthlete
+WHERE division_id = ?
+GROUP BY division_id;
+
+isReadyForBracket:
+SELECT
+    COUNT(*) AS total,
+    COALESCE(SUM(CASE WHEN checked_in = 1 THEN 1 ELSE 0 END), 0) AS checked_in
+FROM DivisionAthlete
+WHERE division_id = ?;
+
+deleteByDivisionAndAthlete:
+DELETE FROM DivisionAthlete WHERE division_id = ? AND athlete_id = ?;
+
+deleteByDivision:
+DELETE FROM DivisionAthlete WHERE division_id = ?;
+
+countByDivision:
+SELECT COUNT(*) FROM DivisionAthlete WHERE division_id = ?;

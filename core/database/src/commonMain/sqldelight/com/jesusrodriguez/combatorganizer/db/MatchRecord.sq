@@ -1,0 +1,133 @@
+CREATE TABLE MatchRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    division_id TEXT NOT NULL REFERENCES Division(id) ON DELETE CASCADE,
+    round INTEGER NOT NULL DEFAULT 1,
+    match_number INTEGER NOT NULL DEFAULT 1,
+    bracket_position TEXT,
+    red_athlete_id TEXT REFERENCES Athlete(id),
+    blue_athlete_id TEXT REFERENCES Athlete(id),
+    state TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK (state IN ('PENDING', 'READY', 'RUNNING', 'PAUSED', 'ENDED', 'BYE', 'CANCELLED')),
+    red_score INTEGER NOT NULL DEFAULT 0,
+    blue_score INTEGER NOT NULL DEFAULT 0,
+    red_advantages INTEGER NOT NULL DEFAULT 0,
+    blue_advantages INTEGER NOT NULL DEFAULT 0,
+    red_penalties INTEGER NOT NULL DEFAULT 0,
+    blue_penalties INTEGER NOT NULL DEFAULT 0,
+    winner_id TEXT REFERENCES Athlete(id),
+    win_method TEXT
+        CHECK (win_method IN ('POINTS', 'SUBMISSION', 'DQ', 'REFEREE_DECISION', 'WO', 'INJURY') OR win_method IS NULL),
+    fight_card_order INTEGER,
+    mat_number INTEGER,
+    match_config_id TEXT REFERENCES MatchConfig(id),
+    rule_set_id TEXT REFERENCES RuleSet(id),
+    time_remaining_ms INTEGER,
+    next_match_id TEXT REFERENCES MatchRecord(id),
+    next_match_slot TEXT
+        CHECK (next_match_slot IN ('RED', 'BLUE') OR next_match_slot IS NULL),
+    loser_next_match_id TEXT REFERENCES MatchRecord(id),
+    loser_next_match_slot TEXT
+        CHECK (loser_next_match_slot IN ('RED', 'BLUE') OR loser_next_match_slot IS NULL),
+    started_at INTEGER,
+    ended_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_match_division ON MatchRecord(division_id);
+CREATE INDEX idx_match_state ON MatchRecord(state);
+CREATE INDEX idx_match_round ON MatchRecord(division_id, round);
+CREATE INDEX idx_match_red ON MatchRecord(red_athlete_id);
+CREATE INDEX idx_match_blue ON MatchRecord(blue_athlete_id);
+CREATE INDEX idx_match_winner ON MatchRecord(winner_id);
+CREATE INDEX idx_match_fight_card ON MatchRecord(division_id, fight_card_order);
+CREATE INDEX idx_match_next ON MatchRecord(next_match_id);
+CREATE INDEX idx_match_mat ON MatchRecord(mat_number);
+
+selectAll:
+SELECT * FROM MatchRecord ORDER BY created_at;
+
+getById:
+SELECT * FROM MatchRecord WHERE id = ?;
+
+getByDivision:
+SELECT * FROM MatchRecord WHERE division_id = ? ORDER BY round, match_number;
+
+getByDivisionAndRound:
+SELECT * FROM MatchRecord WHERE division_id = ? AND round = ? ORDER BY match_number;
+
+getByState:
+SELECT * FROM MatchRecord WHERE state = ? ORDER BY created_at;
+
+getActiveByMat:
+SELECT * FROM MatchRecord WHERE mat_number = ? AND state IN ('READY', 'RUNNING', 'PAUSED') LIMIT 1;
+
+getFightCard:
+SELECT mr.*, ra.first_name AS red_first_name, ra.last_name AS red_last_name, ra.club AS red_club,
+       ba.first_name AS blue_first_name, ba.last_name AS blue_last_name, ba.club AS blue_club
+FROM MatchRecord mr
+LEFT JOIN Athlete ra ON mr.red_athlete_id = ra.id
+LEFT JOIN Athlete ba ON mr.blue_athlete_id = ba.id
+WHERE mr.division_id = ? AND mr.fight_card_order IS NOT NULL
+ORDER BY mr.fight_card_order;
+
+getNextFightCardMatch:
+SELECT * FROM MatchRecord
+WHERE division_id = ? AND fight_card_order IS NOT NULL AND state = 'PENDING'
+ORDER BY fight_card_order
+LIMIT 1;
+
+getByNextMatch:
+SELECT * FROM MatchRecord WHERE next_match_id = ?;
+
+getByAthlete:
+SELECT * FROM MatchRecord WHERE red_athlete_id = ? OR blue_athlete_id = ? ORDER BY created_at;
+
+getCompletedByDivision:
+SELECT * FROM MatchRecord WHERE division_id = ? AND state = 'ENDED' ORDER BY ended_at;
+
+getFinalMatch:
+SELECT * FROM MatchRecord WHERE division_id = ? AND next_match_id IS NULL AND bracket_position NOT LIKE 'L-%' LIMIT 1;
+
+insert:
+INSERT INTO MatchRecord(id, division_id, round, match_number, bracket_position, red_athlete_id, blue_athlete_id, state, red_score, blue_score, red_advantages, blue_advantages, red_penalties, blue_penalties, winner_id, win_method, fight_card_order, mat_number, match_config_id, rule_set_id, time_remaining_ms, next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot, started_at, ended_at, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateState:
+UPDATE MatchRecord SET state = ?, updated_at = ? WHERE id = ?;
+
+updateScore:
+UPDATE MatchRecord
+SET red_score = ?, blue_score = ?, red_advantages = ?, blue_advantages = ?,
+    red_penalties = ?, blue_penalties = ?, updated_at = ?
+WHERE id = ?;
+
+updateResult:
+UPDATE MatchRecord
+SET state = 'ENDED', winner_id = ?, win_method = ?, time_remaining_ms = ?,
+    ended_at = ?, updated_at = ?
+WHERE id = ?;
+
+setRedAthlete:
+UPDATE MatchRecord SET red_athlete_id = ?, updated_at = ? WHERE id = ?;
+
+setBlueAthlete:
+UPDATE MatchRecord SET blue_athlete_id = ?, updated_at = ? WHERE id = ?;
+
+updateFightCardOrder:
+UPDATE MatchRecord SET fight_card_order = ?, updated_at = ? WHERE id = ?;
+
+cancelMatch:
+UPDATE MatchRecord SET state = 'CANCELLED', updated_at = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM MatchRecord WHERE id = ?;
+
+deleteByDivision:
+DELETE FROM MatchRecord WHERE division_id = ?;
+
+countByDivision:
+SELECT COUNT(*) FROM MatchRecord WHERE division_id = ?;
+
+countByDivisionAndState:
+SELECT COUNT(*) FROM MatchRecord WHERE division_id = ? AND state = ?;
