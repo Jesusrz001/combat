@@ -1,14 +1,21 @@
 package com.jesusrodriguez.combatorganizer.database.di
 
+import com.jesusrodriguez.combatorganizer.core.domain.bracket.AdvanceWinnerInBracket
+import com.jesusrodriguez.combatorganizer.core.domain.bracket.BracketMatchPort
+import com.jesusrodriguez.combatorganizer.core.domain.bracket.GenerateSingleEliminationBracket
 import com.jesusrodriguez.combatorganizer.core.domain.model.*
 import com.jesusrodriguez.combatorganizer.database.DatabaseDriverFactory
 import com.jesusrodriguez.combatorganizer.database.repository.*
+import com.jesusrodriguez.combatorganizer.database.repository.BracketMatchAdapter
 import com.jesusrodriguez.combatorganizer.database.util.currentTimeMillis
 import com.jesusrodriguez.combatorganizer.database.util.dbJson
 import com.jesusrodriguez.combatorganizer.db.CombatBracketDatabase
 import kotlinx.serialization.encodeToString
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import org.koin.dsl.module
 
+@OptIn(ExperimentalUuidApi::class)
 val databaseModule = module {
     single {
         val driverFactory: DatabaseDriverFactory = get()
@@ -23,6 +30,18 @@ val databaseModule = module {
     single { RuleSetRepository(get()) }
     single { FightCardRepository(get()) }
     single { MatchConfigRepository(get()) }
+
+    // Bracket infrastructure
+    single<BracketMatchPort> { BracketMatchAdapter(get()) }
+
+    // Bracket use cases
+    factory {
+        GenerateSingleEliminationBracket(
+            idGenerator = { Uuid.random().toString() },
+            clock = { currentTimeMillis() }
+        )
+    }
+    factory { AdvanceWinnerInBracket(get()) }
 }
 
 /**

@@ -154,6 +154,24 @@ class MatchRepository(
         }
     }
 
+    suspend fun getById(id: String): DomainMatchRecord? = withContext(Dispatchers.IO) {
+        queries.getById(id).executeAsOneOrNull()?.toDomain()
+    }
+
+    suspend fun setRedAthlete(matchId: String, athleteId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                queries.setRedAthlete(athleteId, currentTimeMillis(), matchId)
+            }
+        }
+
+    suspend fun setBlueAthlete(matchId: String, athleteId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                queries.setBlueAthlete(athleteId, currentTimeMillis(), matchId)
+            }
+        }
+
     suspend fun updateState(matchId: String, state: MatchState): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
